@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Welcome to Qonit AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--purple:#7c3aed;--purple-dark:#5b21b6;--purple-light:#a78bfa;--yellow:#fbbf24;--yellow-dark:#d97706;--text:#2d1b4e;--text-muted:#6b5b8e;--bg-grad:linear-gradient(135deg,#d8b4fe 0%,#a5b4fc 50%,#93c5fd 100%);--guru-grad:linear-gradient(135deg,#fff8dc,#ffe4b5)}
+html,body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg-grad);color:var(--text);overflow:hidden;height:100%}
+
+#landing{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg-grad);transition:opacity .5s}
+#landing.hidden{opacity:0;pointer-events:none}
+#bubble-canvas{position:absolute;inset:0}
+.hero{position:relative;z-index:3;text-align:center;padding:20px;max-width:900px}
+.welcome-sub{font-size:clamp(1rem,2.5vw,1.6rem);color:#fff;font-weight:600;letter-spacing:3px;margin-bottom:4px;text-transform:uppercase;text-shadow:0 2px 8px rgba(124,58,237,.5)}
+.title-main{font-size:clamp(2.8rem,9vw,6rem);font-weight:800;letter-spacing:-2px;color:#fff;text-shadow:0 2px 0 #a78bfa,0 4px 0 #8b5cf6,0 6px 0 #7c3aed,0 8px 0 #6d28d9,0 14px 30px rgba(124,58,237,.5);margin-bottom:20px;animation:floatText 3s ease-in-out infinite}
+@keyframes floatText{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.title-main .dot-word{color:#fde68a;text-shadow:0 2px 0 #d97706,0 4px 0 #b45309,0 6px 0 #92400e,0 12px 25px rgba(217,119,6,.5)}
+.subtitle{color:var(--text);font-size:clamp(.9rem,1.6vw,1.1rem);font-weight:500;margin-bottom:36px}
+.cta{padding:18px 44px;font-family:inherit;font-size:1.1rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#a78bfa,#7c3aed);border:none;border-radius:22px;cursor:pointer;box-shadow:0 6px 0 #5b21b6,0 10px 30px rgba(124,58,237,.4);transition:all .12s;letter-spacing:1px}
+.cta:hover{transform:translateY(-2px);box-shadow:0 8px 0 #5b21b6,0 14px 40px rgba(124,58,237,.5)}
+.cta:active{transform:translateY(4px);box-shadow:0 2px 0 #5b21b6,0 6px 20px rgba(124,58,237,.4)}
+.powered{margin-top:32px;font-size:.85rem;color:var(--text-muted);font-weight:500}
+.powered span{color:#fff;font-weight:700;text-shadow:0 2px 4px rgba(124,58,237,.6)}
+
+#auth{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:20px;background:var(--bg-grad);overflow-y:auto}
+#auth.show{display:flex}
+.auth-card{width:100%;max-width:420px;background:#fff;border-radius:28px;box-shadow:0 8px 0 rgba(124,58,237,.2),0 20px 50px rgba(124,58,237,.25);padding:32px;border:3px solid rgba(124,58,237,.15);margin:auto}
+.auth-title{text-align:center;font-size:1.5rem;font-weight:700;color:var(--purple);margin-bottom:24px}
+.auth-tabs{display:flex;gap:6px;margin-bottom:22px;background:#f3f0ff;padding:6px;border-radius:16px}
+.auth-tab{flex:1;padding:10px;background:transparent;border:none;color:var(--text-muted);font-family:inherit;font-size:.95rem;font-weight:600;border-radius:12px;cursor:pointer}
+.auth-tab.active{background:#fff;color:var(--purple);box-shadow:0 3px 0 rgba(124,58,237,.15)}
+.auth-field{margin-bottom:16px}
+.auth-field label{display:block;color:var(--text);font-size:.82rem;font-weight:600;margin-bottom:8px}
+.auth-field input{width:100%;padding:14px 16px;background:#f3f0ff;border:2px solid transparent;border-radius:14px;color:var(--text);font-family:inherit;font-size:1rem;outline:none;font-weight:500}
+.auth-field input:focus{background:#fff;border-color:var(--purple-light);box-shadow:0 0 0 4px rgba(167,139,250,.2)}
+.auth-submit{width:100%;padding:14px;background:linear-gradient(135deg,#a78bfa,#7c3aed);border:none;border-radius:14px;color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 5px 0 #5b21b6;letter-spacing:1px;margin-top:8px}
+.auth-submit:active{transform:translateY(3px);box-shadow:0 2px 0 #5b21b6}
+.auth-msg{margin-top:14px;font-size:.85rem;text-align:center;min-height:20px;font-weight:500}
+.auth-msg.err{color:#dc2626}
+.auth-msg.ok{color:var(--purple)}
+.auth-note{margin-top:16px;padding-top:16px;border-top:1px solid #f3f0ff;color:var(--text-muted);font-size:.78rem;text-align:center;line-height:1.5}
+.auth-back{display:block;margin:0 auto 16px;padding:8px 16px;background:#f3f0ff;color:var(--purple);border:none;border-radius:12px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;box-shadow:0 3px 0 rgba(124,58,237,.15)}
+
+#lobby{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:var(--bg-grad)}
+#lobby.show{display:flex}
+.lobby-top{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-bottom:2px solid rgba(255,255,255,.9);flex-wrap:wrap}
+.lobby-brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--purple);font-size:1.15rem}
+.lobby-user{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:500;color:var(--text-muted);flex-wrap:wrap}
+.lobby-user b{color:var(--purple);font-weight:700}
+.top-btn{padding:8px 14px;font-family:inherit;font-size:.85rem;font-weight:600;border:none;border-radius:12px;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 3px 0 rgba(124,58,237,.2);display:inline-flex;align-items:center;gap:4px}
+.top-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(124,58,237,.2)}
+.lobby-body{flex:1;overflow-y:auto;padding:32px 24px 100px}
+.lobby-inner{max-width:1080px;margin:0 auto}
+.lobby-title{font-size:1.5rem;color:#fff;font-weight:700;margin-bottom:6px;text-shadow:0 2px 8px rgba(124,58,237,.4)}
+.lobby-sub{color:var(--text-muted);font-size:.95rem;font-weight:500;margin-bottom:28px}
+.lobby-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.lobby-card{background:#fff;border-radius:26px;padding:24px;cursor:pointer;border:3px solid transparent;box-shadow:0 6px 0 rgba(124,58,237,.18),0 10px 25px rgba(124,58,237,.15);text-align:left;user-select:none}
+.lobby-card:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:0 14px 0 rgba(124,58,237,.25),0 18px 38px rgba(124,58,237,.3);border-color:rgba(124,58,237,.3)}
+.lobby-card:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(124,58,237,.2)}
+.lobby-icon{font-size:2.4rem;margin-bottom:12px;display:inline-block}
+.lobby-card h3{color:var(--text);font-size:1.1rem;margin-bottom:8px;font-weight:700}
+.lobby-card p{color:var(--text-muted);font-size:.85rem;line-height:1.5;font-weight:500}
+.lobby-card .tag{display:inline-block;margin-top:12px;font-size:.7rem;padding:4px 10px;background:#f3f0ff;color:var(--purple);font-weight:700;border-radius:999px;letter-spacing:.5px}
+.lobby-card.guru{background:var(--guru-grad);box-shadow:0 6px 0 rgba(251,191,36,.4),0 10px 25px rgba(251,191,36,.25)}
+.lobby-card.guru .tag{background:rgba(217,119,6,.15);color:#b45309}
+.lobby-card.owner{background:linear-gradient(135deg,#1e1b4b,#312e81);color:#fff;box-shadow:0 6px 0 rgba(30,27,75,.5),0 10px 25px rgba(30,27,75,.3)}
+.lobby-card.owner h3{color:#fbbf24}
+.lobby-card.owner p{color:#c7d2fe}
+.lobby-card.owner .tag{background:rgba(251,191,36,.2);color:#fbbf24}
+.lobby-footer{margin-top:40px;text-align:center;font-size:.85rem;color:var(--text-muted);font-weight:500}
+.lobby-footer span{color:var(--purple);font-weight:700}
+
+#dashboard{position:fixed;inset:0;display:none;background:var(--bg-grad)}
+#dashboard.show{display:flex}
+.sidebar{width:260px;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-right:2px solid rgba(255,255,255,.8);padding:20px 0;display:flex;flex-direction:column;overflow-y:auto}
+.sidebar-header{padding:8px 20px 20px;border-bottom:2px solid rgba(124,58,237,.1);margin-bottom:12px}
+.sidebar-header .logo{font-weight:700;color:var(--purple);font-size:1.15rem}
+.sidebar-header .path{color:var(--text-muted);font-size:.78rem;margin-top:4px;font-weight:500}
+.section-label{color:var(--text-muted);font-size:.72rem;padding:14px 20px 6px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 20px;margin:4px 12px;border-radius:14px;cursor:pointer;color:var(--text);font-size:.95rem;font-weight:500;user-select:none}
+.nav-item:hover{background:rgba(124,58,237,.1);transform:translateX(4px)}
+.nav-item.active{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;box-shadow:0 4px 0 #5b21b6}
+.nav-item.guru-nav.active{background:linear-gradient(135deg,#fde68a,#fbbf24);color:#7c2d12;box-shadow:0 4px 0 #d97706}
+.sidebar-footer{margin-top:auto;padding:16px 20px 4px;border-top:2px solid rgba(124,58,237,.1);font-size:.78rem;color:var(--text-muted);text-align:center;font-weight:500}
+.sidebar-footer span{color:var(--purple);font-weight:700}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:rgba(255,255,255,.5);position:relative}
+.float-settings{position:fixed;top:16px;left:16px;width:52px;height:52px;background:linear-gradient(135deg,#a78bfa,#7c3aed);border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#fff;box-shadow:0 5px 0 #5b21b6,0 8px 20px rgba(124,58,237,.5);z-index:55}
+.float-settings:active{transform:translateY(3px);box-shadow:0 2px 0 #5b21b6}
+
+.settings-panel{position:fixed;top:0;left:0;bottom:0;width:100%;max-width:380px;background:#fff;z-index:300;transform:translateX(-100%);transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:8px 0 30px rgba(124,58,237,.2);display:flex;flex-direction:column;overflow:hidden}
+.settings-panel.show{transform:translateX(0)}
+.settings-overlay{position:fixed;inset:0;background:rgba(45,27,78,.4);backdrop-filter:blur(4px);z-index:250;opacity:0;pointer-events:none;transition:opacity .3s}
+.settings-overlay.show{opacity:1;pointer-events:auto}
+.settings-head{padding:20px 22px 16px;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;display:flex;align-items:center;gap:14px}
+.settings-head .avatar-big{width:56px;height:56px;background:linear-gradient(135deg,#fde68a,#fbbf24);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;border:3px solid #fff;box-shadow:0 3px 0 #d97706;flex-shrink:0}
+.settings-head .user-info{flex:1;min-width:0}
+.settings-head .user-info b{display:block;font-size:1.15rem;font-weight:700}
+.settings-head .user-info small{font-size:.78rem;opacity:.85;font-weight:500}
+.settings-close{width:32px;height:32px;background:rgba(255,255,255,.25);border:none;border-radius:50%;color:#fff;font-size:1.1rem;cursor:pointer}
+.settings-body{flex:1;overflow-y:auto;padding:22px}
+.settings-section{margin-bottom:22px}
+.settings-section h4{font-size:.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px;font-weight:700}
+.settings-item{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#f8f5ff;border-radius:14px;margin-bottom:10px}
+.settings-item .icon{font-size:1.4rem;width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 0 rgba(124,58,237,.15)}
+.settings-item .text{flex:1;min-width:0}
+.settings-item .text b{display:block;font-size:.92rem;color:var(--text);font-weight:700;margin-bottom:2px}
+.settings-item .text small{display:block;font-size:.78rem;color:var(--text-muted);font-weight:500}
+.settings-item .mini-btn{padding:8px 14px;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.82rem;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #5b21b6;flex-shrink:0}
+.settings-item.danger{background:#fef2f2}
+.settings-item.danger .mini-btn{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 3px 0 #991b1b}
+.theme-opt{display:flex;gap:8px;width:100%}
+.theme-opt button{flex:1;padding:12px 8px;background:#fff;border:2px solid transparent;border-radius:12px;font-family:inherit;font-size:.85rem;font-weight:700;cursor:pointer;color:var(--text);box-shadow:0 3px 0 rgba(124,58,237,.15)}
+.theme-opt button.active{border-color:var(--purple);background:#f3f0ff;color:var(--purple)}
+
+.topbar{height:64px;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);border-bottom:2px solid rgba(255,255,255,.9);display:flex;align-items:center;padding:0 20px 0 84px;gap:16px;font-size:.9rem}
+.tab{font-weight:700;color:var(--purple);font-size:1rem}
+.topbar-info{margin-left:auto;color:var(--text-muted);font-weight:500;font-size:.85rem}
+.topbar-user{color:var(--purple);font-weight:700}
+.topbar-user::before{content:'@';color:var(--text-muted)}
+
+.page{flex:1;display:none;overflow:hidden}
+.page.active{display:flex}
+#page-chat,#page-guru{flex-direction:column}
+.chat-container{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+.chat-container::-webkit-scrollbar,.page-content::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:8px}
+.chat-container::-webkit-scrollbar-thumb,.page-content::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{background:rgba(124,58,237,.3);border-radius:4px}
+.msg-row{display:flex;gap:10px;align-items:flex-end;max-width:82%}
+.msg-row.user,.msg-row.guru-user{align-self:flex-end;flex-direction:row-reverse}
+.msg-row.ai,.msg-row.guru-ai{align-self:flex-start}
+.avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;background:#fff;box-shadow:0 3px 0 rgba(124,58,237,.2),0 4px 8px rgba(124,58,237,.15)}
+.bubble{padding:12px 18px;border-radius:22px;font-size:.95rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.msg-row.user .bubble{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;border-bottom-right-radius:6px}
+.msg-row.ai .bubble{background:#fff;color:var(--text);border-bottom-left-radius:6px;border:2px solid rgba(124,58,237,.15)}
+.msg-row.guru-user .bubble{background:linear-gradient(135deg,#fde68a,#fbbf24);color:#7c2d12;border-bottom-right-radius:6px}
+.msg-row.guru-ai .bubble{background:#fff;color:var(--text);border-bottom-left-radius:6px;border:2px solid rgba(251,191,36,.4)}
+.msg-row.loading .bubble{color:var(--text-muted);font-style:italic}
+.msg-row.loading .bubble::after{content:'●';animation:dots 1s infinite;margin-left:4px}
+@keyframes dots{50%{opacity:.3}}
+
+.guru-banner{display:flex;align-items:center;gap:14px;background:var(--guru-grad);border-bottom:2px solid rgba(251,191,36,.4);padding:14px 24px}
+.guru-mascot{font-size:2.2rem;animation:mascotBounce 1.6s infinite ease-in-out}
+@keyframes mascotBounce{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-8px) rotate(8deg)}}
+.guru-banner-text{color:#7c2d12;font-size:.95rem;font-weight:500}
+.guru-banner-text b{color:#b45309}
+
+.chat-input-wrap{padding:14px 24px 20px;background:rgba(255,255,255,.85);border-top:2px solid rgba(255,255,255,.9)}
+.chat-input-box{display:flex;align-items:flex-end;gap:10px;background:#fff;border-radius:22px;padding:10px 14px;box-shadow:0 4px 0 rgba(124,58,237,.15);border:2px solid transparent}
+.chat-input-box:focus-within{border-color:var(--purple-light)}
+.chat-input-box.guru-focus:focus-within{border-color:var(--yellow)}
+.chat-input-box .prompt{color:var(--purple);font-weight:700;font-size:.9rem;white-space:nowrap;align-self:flex-start;padding-top:4px}
+.chat-input-box.guru-focus .prompt{color:var(--yellow-dark)}
+#chatInput,#guruInput{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:inherit;font-size:1rem;padding:4px 0;resize:none;max-height:120px;line-height:1.5;display:block;font-weight:500}
+#chatInput::placeholder,#guruInput::placeholder{color:var(--text-muted)}
+.send-btn{padding:10px 18px;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;border:none;border-radius:14px;font-family:inherit;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 4px 0 #5b21b6;align-self:flex-end;flex-shrink:0}
+.send-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #5b21b6}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+.send-btn.guru-send{background:linear-gradient(135deg,#fde68a,#fbbf24);color:#7c2d12;box-shadow:0 4px 0 #d97706}
+
+.page-content{padding:28px 32px 40px;max-width:900px;overflow-y:auto;width:100%}
+.page-content h2{font-size:1.4rem;color:var(--purple);margin-bottom:6px;font-weight:700}
+.page-content .subtitle{color:var(--text-muted);font-size:.9rem;margin-bottom:24px;font-weight:500}
+.card{background:#fff;border-radius:20px;padding:20px 22px;margin-bottom:14px;font-size:.9rem;box-shadow:0 4px 0 rgba(124,58,237,.15),0 8px 20px rgba(124,58,237,.1);border:2px solid rgba(124,58,237,.08)}
+.card h3{color:var(--purple);font-size:.95rem;margin-bottom:10px;font-weight:700}
+.card p,.card li{color:var(--text);line-height:1.7;font-weight:500}
+.btn-secondary{padding:12px 24px;background:#f3f0ff;color:var(--purple);border:none;border-radius:14px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;box-shadow:0 4px 0 rgba(124,58,237,.2)}
+.btn-secondary:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(124,58,237,.2)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.empty-state{color:var(--text-muted);padding:60px 20px;text-align:center;font-style:italic;font-weight:500}
+
+.owner-card{background:linear-gradient(135deg,#1e1b4b,#312e81);border-radius:24px;padding:32px;color:#fff;box-shadow:0 8px 0 rgba(30,27,75,.5),0 12px 30px rgba(30,27,75,.4);text-align:center}
+.owner-avatar{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#fde68a,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:3rem;margin:0 auto 16px;box-shadow:0 6px 0 #d97706,0 8px 20px rgba(217,119,6,.5);border:4px solid #fff}
+.owner-card h3{color:#fbbf24;font-size:1.6rem;margin-bottom:6px;display:inline-flex;align-items:center;gap:8px}
+.owner-card .role{color:#c7d2fe;font-size:.9rem;font-weight:600;margin-bottom:16px}
+.owner-card .bio{color:#e0e7ff;font-size:.9rem;line-height:1.6;margin-bottom:20px;max-width:400px;margin-left:auto;margin-right:auto}
+.owner-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.owner-links a{padding:10px 20px;background:rgba(251,191,36,.2);color:#fbbf24;text-decoration:none;border-radius:12px;font-weight:700;font-size:.9rem}
+.verified-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1da1f2;color:#fff;font-size:13px;font-weight:700;box-shadow:0 2px 0 #0e7490}
+
+body.dark{background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#4c1d95 100%)}
+body.dark .lobby-top,body.dark .topbar{background:rgba(30,27,75,.85);border-color:rgba(124,58,237,.3)}
+body.dark .sidebar{background:rgba(30,27,75,.9);border-color:rgba(124,58,237,.3)}
+body.dark .main{background:rgba(30,27,75,.4)}
+body.dark .lobby-card{background:#312e81;color:#e0e7ff}
+body.dark .lobby-card h3{color:#fbbf24}
+body.dark .lobby-card p{color:#c7d2fe}
+body.dark .nav-item{color:#e0e7ff}
+body.dark .nav-item:hover{background:rgba(167,139,250,.15)}
+body.dark .card{background:#312e81;color:#e0e7ff}
+body.dark .card h3{color:#fbbf24}
+body.dark .card p,body.dark .card li{color:#c7d2fe}
+body.dark .msg-row.ai .bubble,body.dark .msg-row.guru-ai .bubble{background:#312e81;color:#e0e7ff;border-color:rgba(167,139,250,.3)}
+body.dark .chat-input-box,body.dark .chat-input-wrap{background:#1e1b4b}
+body.dark #chatInput,body.dark #guruInput{color:#e0e7ff}
+body.dark .chat-container{background:rgba(30,27,75,.3)}
+body.dark .top-btn{background:#312e81;color:#e0e7ff}
+body.dark .page-content h2{color:#fbbf24}
+body.dark .sidebar-header .logo,body.dark .lobby-brand{color:#fbbf24}
+body.dark .settings-panel,body.dark .settings-body{background:#1e1b4b;color:#e0e7ff}
+body.dark .settings-item{background:#312e81}
+body.dark .settings-item .text b{color:#e0e7ff}
+body.dark .settings-item .text small{color:#a5b4fc}
+body.dark .settings-item .icon{background:#1e1b4b}
+body.dark .settings-section h4{color:#a5b4fc}
+body.dark .theme-opt button{background:#1e1b4b;color:#e0e7ff}
+body.dark .theme-opt button.active{background:#312e81;color:#fbbf24}
+
+@media (max-width:768px){
+.sidebar{position:absolute;z-index:10;height:100%;transform:translateX(-100%);transition:transform .3s}
+.sidebar.open{transform:translateX(0)}
+.topbar{padding-left:80px}
+.page-content{padding:20px 18px 40px}
+.chat-container{padding:18px}
+.lobby-body{padding:24px 16px 60px}
+.msg-row{max-width:90%}
+.settings-panel{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="landing">
+<canvas id="bubble-canvas"></canvas>
+<div class="hero">
+<div class="welcome-sub">Welcome to</div>
+<div class="title-main">Qonit <span class="dot-word">AI</span></div>
+<div class="subtitle">✨ Asisten pintar dengan tampilan ceria — belajar & ngoding jadi seru! ✨</div>
+<button class="cta" onclick="handleStart()">🚀 Mulai</button>
+<div class="powered">Powered by <span>Rixz Dev</span></div>
+</div>
+</div>
+
+<div id="auth">
+<div class="auth-card">
+<button class="auth-back" onclick="closeAuth()">⬅ Kembali</button>
+<div class="auth-title">🎨 Masuk / Daftar</div>
+<div class="auth-tabs">
+<button class="auth-tab active" id="tabLogin" onclick="switchAuth('login')">Masuk</button>
+<button class="auth-tab" id="tabRegister" onclick="switchAuth('register')">Daftar</button>
+</div>
+<form id="loginForm" onsubmit="handleLogin(event)">
+<div class="auth-field"><label>Username</label><input type="text" id="loginUser" autocomplete="username" placeholder="ketik username..."></div>
+<div class="auth-field"><label>Password</label><input type="password" id="loginPass" autocomplete="current-password" placeholder="ketik password..."></div>
+<button type="submit" class="auth-submit">🚀 Masuk</button>
+<div class="auth-msg" id="loginMsg"></div>
+</form>
+<form id="registerForm" onsubmit="handleRegister(event)" style="display:none">
+<div class="auth-field"><label>Username</label><input type="text" id="registerUser" autocomplete="username" placeholder="huruf kecil, angka, underscore"></div>
+<div class="auth-field"><label>Password</label><input type="password" id="registerPass" autocomplete="new-password" placeholder="min 6 karakter..."></div>
+<button type="submit" class="auth-submit">✨ Daftar</button>
+<div class="auth-msg" id="registerMsg"></div>
+</form>
+<div class="auth-note">Data disimpan di browser ini.<br>Daftar sekali, langsung bisa pakai AI</div>
+</div>
+</div>
+
+<div id="lobby">
+<div class="lobby-top">
+<div class="lobby-brand">🎨 Qonit AI</div>
+<div class="lobby-user">
+<span>Hai, <b id="lobbyUser">guest</b> 👋</span>
+<button class="top-btn" onclick="goLanding()">🏠 Beranda</button>
+</div>
+</div>
+<div class="lobby-body">
+<div class="lobby-inner">
+<div class="lobby-title">Mau ngapain? 🎯</div>
+<div class="lobby-sub">Klik kartu untuk mulai</div>
+<div class="lobby-grid">
+<div class="lobby-card" onclick="openRoom('chat')">
+<div class="lobby-icon">💻</div>
+<h3>AI Coding</h3>
+<p>Tanya soal coding — error, algoritma, project, semua bisa!</p>
+<span class="tag">✨ ONLINE</span>
+</div>
+<div class="lobby-card guru" onclick="openRoom('guru')">
+<div class="lobby-icon">🎓</div>
+<h3>AI Guru</h3>
+<p>Guru virtual 3D yang seru! Tanya pelajaran, PR, konsep sulit.</p>
+<span class="tag">🎓 3D</span>
+</div>
+<div class="lobby-card" onclick="openRoom('history')">
+<div class="lobby-icon">🕘</div>
+<h3>Riwayat</h3>
+<p>Lihat semua percakapan kamu sama AI yang tersimpan.</p>
+<span class="tag">📖 LOG</span>
+</div>
+<div class="lobby-card owner" onclick="openRoom('owner')">
+<div class="lobby-icon">👑</div>
+<h3>Owner</h3>
+<p>Kenalan sama pembuat Qonit AI — Rixz Dev.</p>
+<span class="tag">✓ VERIFIED</span>
+</div>
+<div class="lobby-card" onclick="openRoom('about')">
+<div class="lobby-icon">📖</div>
+<h3>Tentang</h3>
+<p>Info singkat tentang aplikasi Qonit AI.</p>
+<span class="tag">ℹ️ INFO</span>
+</div>
+</div>
+<div class="lobby-footer">Powered by <span>Rixz Dev</span></div>
+</div>
+</div>
+</div>
+
+<div id="dashboard">
+<aside class="sidebar">
+<div class="sidebar-header">
+<div class="logo">🎨 Qonit AI</div>
+<div class="path" id="sidebarUser">@guest</div>
+</div>
+<div class="section-label">── Chat</div>
+<div class="nav-item active" data-page="chat">💻 AI Coding</div>
+<div class="nav-item guru-nav" data-page="guru">🎓 AI Guru</div>
+<div class="nav-item" data-page="history">🕘 Riwayat</div>
+<div class="section-label">── Info</div>
+<div class="nav-item" data-page="owner">👑 Owner</div>
+<div class="nav-item" data-page="about">📖 Tentang</div>
+<div class="section-label" style="margin-top:auto">── Sistem</div>
+<div class="nav-item" onclick="backToLobby()">🎯 Lobby</div>
+<div class="nav-item" onclick="goLanding()">🏠 Beranda</div>
+<div class="sidebar-footer">Powered by <span>Rixz Dev</span></div>
+</aside>
+
+<div class="main">
+<div class="topbar">
+<div class="tab" id="activeTab">💻 AI Coding</div>
+<div class="topbar-info"><span class="topbar-user" id="topbarUser">guest</span></div>
+</div>
+
+<div class="page active" id="page-chat">
+<div class="chat-container" id="chatContainer"></div>
+<div class="chat-input-wrap">
+<form class="chat-input-box" onsubmit="handleSubmit(event)">
+<span class="prompt">💻</span>
+<textarea id="chatInput" placeholder="Tanya coding atau apa aja... (Enter kirim)" rows="1"></textarea>
+<button type="submit" class="send-btn" id="sendBtn">Kirim</button>
+</form>
+</div>
+</div>
+
+<div class="page" id="page-guru">
+<div class="guru-banner">
+<div class="guru-mascot">🎓</div>
+<div class="guru-banner-text"><b>AI Guru</b> — guru virtual 3D. Tanya pelajaran, PR, atau konsep sulit!</div>
+</div>
+<div class="chat-container" id="guruContainer"></div>
+<div class="chat-input-wrap">
+<form class="chat-input-box guru-focus" onsubmit="handleGuruSubmit(event)">
+<span class="prompt">🎒</span>
+<textarea id="guruInput" placeholder="Tanya pelajaran... (Enter kirim)" rows="1"></textarea>
+<button type="submit" class="send-btn guru-send" id="guruSendBtn">Tanya</button>
+</form>
+</div>
+</div>
+
+<div class="page" id="page-history">
+<div class="page-content">
+<h2>🕘 Riwayat Chat</h2>
+<p class="subtitle">Semua percakapan kamu yang tersimpan</p>
+<div class="btn-row" style="margin-bottom:16px">
+<button class="btn-secondary" onclick="exportChats()">📥 Export (.txt)</button>
+<button class="btn-secondary" onclick="clearHistory()">🗑 Hapus Semua</button>
+</div>
+<div id="historyList"></div>
+</div>
+</div>
+
+<div class="page" id="page-owner">
+<div class="page-content">
+<div class="owner-card">
+<div class="owner-avatar">👑</div>
+<h3>Rixz Dev <span class="verified-badge">✓</span></h3>
+<div class="role">Owner & Developer</div>
+<div class="bio">Pembuat dan pengelola Qonit AI. Coding enthusiast yang suka bikin tools seru & berguna buat semua orang.</div>
+<div class="owner-links">
+<a href="https://wa.me/6285791115059" target="_blank">📱 WhatsApp</a>
+<a href="https://t.me/cocovrix" target="_blank">✈️ Telegram</a>
+</div>
+</div>
+</div>
+</div>
+
+<div class="page" id="page-about">
+<div class="page-content">
+<h2>📖 Tentang Qonit AI</h2>
+<p class="subtitle">Info singkat aplikasi</p>
+<div class="card">
+<h3>🎨 Qonit AI</h3>
+<p>Web AI bertema cartoon 3D. Fitur lengkap buat belajar & ngoding. Semua data tersimpan di browser kamu.</p>
+<p style="margin-top:12px;color:var(--purple);font-weight:700">Powered by Rixz Dev</p>
+</div>
+<div class="card">
+<h3>✨ Fitur User</h3>
+<ul style="list-style:none;padding:0;line-height:2">
+<li>→ 🔐 Daftar/masuk akun</li>
+<li>→ 💻 AI Coding chat</li>
+<li>→ 🎓 AI Guru chat</li>
+<li>→ 🕘 Riwayat + export .txt</li>
+<li>→ ⚙️ Pengaturan di kiri atas</li>
+<li>→ 📊 Statistik pemakaian</li>
+</ul>
+</div>
+</div>
+</div>
+
+<button class="float-settings" onclick="toggleSettings()">⚙️</button>
+</div>
+</div>
+
+<div class="settings-overlay" id="settingsOverlay" onclick="toggleSettings()"></div>
+<div class="settings-panel" id="settingsPanel">
+<div class="settings-head">
+<div class="avatar-big">🧑</div>
+<div class="user-info">
+<b id="setUsername">guest</b>
+<small>Pengaturan akun</small>
+</div>
+<button class="settings-close" onclick="toggleSettings()">✕</button>
+</div>
+<div class="settings-body">
+<div class="settings-section">
+<h4>👤 Profil</h4>
+<div class="settings-item">
+<div class="icon">✏️</div>
+<div class="text"><b>Ganti nama</b><small>Nama panggilan kamu</small></div>
+<input type="text" id="setInputUsername" placeholder="nama baru" maxlength="20" style="flex:1;padding:10px 12px;background:#fff;border:2px solid rgba(124,58,237,.2);border-radius:10px;font-family:inherit;font-size:.9rem;color:var(--text);font-weight:500;outline:none;min-width:0">
+<button class="mini-btn" onclick="saveUsername()">Simpan</button>
+</div>
+<div id="setMsg" style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:.85rem;font-weight:600;text-align:center;display:none"></div>
+</div>
+
+<div class="settings-section">
+<h4>🎨 Tema</h4>
+<div class="settings-item" style="padding:14px">
+<div class="theme-opt">
+<button id="btnThemeLight" onclick="setTheme('light')">☀️ Terang</button>
+<button id="btnThemeDark" onclick="setTheme('dark')">🌙 Gelap</button>
+</div>
+</div>
+</div>
+
+<div class="settings-section">
+<h4>📊 Statistik</h4>
+<div class="settings-item"><div class="icon">💬</div><div class="text"><b>Total Chat</b><small id="setStatTotal">0 pertanyaan</small></div></div>
+<div class="settings-item"><div class="icon">💻</div><div class="text"><b>AI Coding</b><small id="setStatCoding">0 pertanyaan</small></div></div>
+<div class="settings-item"><div class="icon">🎓</div><div class="text"><b>AI Guru</b><small id="setStatGuru">0 pertanyaan</small></div></div>
+</div>
+
+<div class="settings-section">
+<h4>🚪 Akun</h4>
+<div class="settings-item danger">
+<div class="icon">🚪</div>
+<div class="text"><b>Logout</b><small>Keluar dari akun</small></div>
+<button class="mini-btn" onclick="logout()">Keluar</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+// ============ BUBBLE CANVAS ============
+const canvas = document.getElementById('bubble-canvas');
+const ctx = canvas.getContext('2d');
+let bubbles = [];
+const bubbleColors = [['#c4b5fd','#7c3aed'],['#f9a8d4','#ec4899'],['#fde68a','#fbbf24'],['#a5f3fc','#06b6d4'],['#bbf7d0','#22c55e']];
+function resizeBubbles() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resizeBubbles(); window.addEventListener('resize', resizeBubbles);
+class Bubble {
+  constructor() { this.reset(true); }
+  reset(randY) {
+    this.x = Math.random()*canvas.width;
+    this.y = randY ? Math.random()*canvas.height : canvas.height+100;
+    this.r = 15 + Math.random()*55;
+    this.speed = 0.3 + Math.random()*1.2;
+    this.wobble = Math.random()*Math.PI*2;
+    this.wobbleSpeed = 0.01 + Math.random()*0.02;
+    const c = bubbleColors[Math.floor(Math.random()*bubbleColors.length)];
+    this.c1 = c[0]; this.c2 = c[1];
+  }
+  update() { this.y -= this.speed; this.wobble += this.wobbleSpeed; this.x += Math.sin(this.wobble)*0.4; if (this.y < -this.r-20) this.reset(); }
+  draw() {
+    const g = ctx.createRadialGradient(this.x-this.r*0.3,this.y-this.r*0.3,this.r*0.1,this.x,this.y,this.r);
+    g.addColorStop(0,'rgba(255,255,255,0.95)'); g.addColorStop(0.5,this.c1); g.addColorStop(1,this.c2);
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle=g; ctx.globalAlpha=0.65; ctx.fill(); ctx.globalAlpha=1;
+  }
+}
+for (let i=0;i<18;i++) bubbles.push(new Bubble());
+function animateBubbles() { ctx.clearRect(0,0,canvas.width,canvas.height); bubbles.forEach(b=>{b.update();b.draw();}); requestAnimationFrame(animateBubbles); }
+animateBubbles();
+
+// ============ STATE ============
+let users = JSON.parse(localStorage.getItem('qonit-users') || '{}');
+let currentUser = localStorage.getItem('qonit-current-user');
+let theme = localStorage.getItem('qonit-theme') || 'light';
+let codingHistory = JSON.parse(localStorage.getItem('qonit-history') || '[]');
+let guruHistory = JSON.parse(localStorage.getItem('qonit-guru-history') || '[]');
+
+if (theme === 'dark') document.body.classList.add('dark');
+
+// ============ AUTH ============
+function handleStart() {
+  if (currentUser && users[currentUser]) showLobby();
+  else openAuth(Object.keys(users).length > 0 ? 'login' : 'register');
+}
+function openAuth(mode) {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('lobby').classList.remove('show');
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('auth').classList.add('show');
+  switchAuth(mode);
+}
+function closeAuth() {
+  document.getElementById('auth').classList.remove('show');
+  document.getElementById('landing').classList.remove('hidden');
+}
+function switchAuth(mode) {
+  const lf = document.getElementById('loginForm'), rf = document.getElementById('registerForm');
+  const tl = document.getElementById('tabLogin'), tr = document.getElementById('tabRegister');
+  if (mode === 'login') { lf.style.display='block'; rf.style.display='none'; tl.classList.add('active'); tr.classList.remove('active'); }
+  else { lf.style.display='none'; rf.style.display='block'; tl.classList.remove('active'); tr.classList.add('active'); }
+  document.getElementById('loginMsg').textContent = '';
+  document.getElementById('registerMsg').textContent = '';
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const u = document.getElementById('registerUser').value.trim().toLowerCase();
+  const p = document.getElementById('registerPass').value;
+  const msg = document.getElementById('registerMsg');
+  msg.className = 'auth-msg'; msg.textContent = '';
+  if (!u || !p) { msg.textContent='Isi username & password ya!'; msg.className='auth-msg err'; return; }
+  if (u.length < 3) { msg.textContent='Username minimal 3 karakter'; msg.className='auth-msg err'; return; }
+  if (p.length < 6) { msg.textContent='Password minimal 6 karakter'; msg.className='auth-msg err'; return; }
+  if (!/^[a-z0-9_]+$/.test(u)) { msg.textContent='Username: huruf kecil, angka, underscore'; msg.className='auth-msg err'; return; }
+  if (users[u]) { msg.textContent='Username sudah dipakai 😅'; msg.className='auth-msg err'; return; }
+  users[u] = p;
+  localStorage.setItem('qonit-users', JSON.stringify(users));
+  currentUser = u;
+  localStorage.setItem('qonit-current-user', u);
+  msg.textContent='🎉 Berhasil daftar! Masuk ke lobby...'; msg.className='auth-msg ok';
+  setTimeout(() => { document.getElementById('auth').classList.remove('show'); showLobby(); }, 600);
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  const msg = document.getElementById('loginMsg');
+  msg.className = 'auth-msg'; msg.textContent = '';
+  if (!u || !p) { msg.textContent='Isi username & password ya!'; msg.className='auth-msg err'; return; }
+  if (!users[u]) { msg.textContent='User tidak ditemukan 😅 Daftar dulu yuk!'; msg.className='auth-msg err'; return; }
+  if (users[u] !== p) { msg.textContent='Password salah 😅'; msg.className='auth-msg err'; return; }
+  currentUser = u;
+  localStorage.setItem('qonit-current-user', u);
+  msg.textContent='🎉 Berhasil masuk!'; msg.className='auth-msg ok';
+  setTimeout(() => { document.getElementById('auth').classList.remove('show'); showLobby(); }, 600);
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('qonit-current-user');
+  document.getElementById('settingsPanel').classList.remove('show');
+  document.getElementById('settingsOverlay').classList.remove('show');
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('lobby').classList.remove('show');
+  document.getElementById('auth').classList.remove('show');
+  document.getElementById('landing').classList.remove('hidden');
+}
+
+// ============ NAVIGASI ============
+function goLanding() {
+  document.getElementById('landing').classList.remove('hidden');
+  document.getElementById('lobby').classList.remove('show');
+  document.getElementById('dashboard').classList.remove('show');
+}
+function showLobby() {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('auth').classList.remove('show');
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('lobbyUser').textContent = currentUser || 'guest';
+  document.getElementById('lobby').classList.add('show');
+}
+function backToLobby() { showLobby(); }
+function openRoom(room) {
+  document.getElementById('lobby').classList.remove('show');
+  document.getElementById('dashboard').classList.add('show');
+  switchPage(room);
+  updateUsernameUI();
+}
+function switchPage(page) {
+  document.querySelectorAll('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (!target) return;
+  target.classList.add('active');
+  const names = { chat:'💻 AI Coding', guru:'🎓 AI Guru', history:'🕘 Riwayat', owner:'👑 Owner', about:'📖 Tentang' };
+  document.getElementById('activeTab').textContent = names[page] || page;
+  document.querySelector('.sidebar').classList.remove('open');
+  if (page === 'history') renderHistory();
+  if (page === 'chat') { setTimeout(() => { chatInput.focus(); scrollToBottom(); }, 50); }
+  if (page === 'guru') { setTimeout(() => { guruInput.focus(); scrollGuruBottom(); }, 50); }
+}
+document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+  item.addEventListener('click', () => switchPage(item.dataset.page));
+});
+
+// ============ SETTINGS ============
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  const overlay = document.getElementById('settingsOverlay');
+  const isOpen = panel.classList.contains('show');
+  if (isOpen) { panel.classList.remove('show'); overlay.classList.remove('show'); }
+  else { refreshSettings(); panel.classList.add('show'); overlay.classList.add('show'); }
+}
+function refreshSettings() {
+  document.getElementById('setUsername').textContent = currentUser || 'guest';
+  document.getElementById('setInputUsername').value = currentUser || '';
+  document.getElementById('btnThemeLight').classList.toggle('active', theme === 'light');
+  document.getElementById('btnThemeDark').classList.toggle('active', theme === 'dark');
+  const totalCoding = codingHistory.filter(h => h.role === 'user').length;
+  const totalGuru = guruHistory.filter(h => h.role === 'user').length;
+  document.getElementById('setStatTotal').textContent = (totalCoding + totalGuru) + ' pertanyaan';
+  document.getElementById('setStatCoding').textContent = totalCoding + ' pertanyaan';
+  document.getElementById('setStatGuru').textContent = totalGuru + ' pertanyaan';
+}
+function setTheme(t) {
+  theme = t;
+  localStorage.setItem('qonit-theme', t);
+  document.body.classList.toggle('dark', t === 'dark');
+  refreshSettings();
+  showSetMsg(`Tema ${t === 'dark' ? 'gelap 🌙' : 'terang ☀️'} aktif`, 'ok');
+}
+function saveUsername() {
+  const val = document.getElementById('setInputUsername').value.trim().toLowerCase();
+  if (val.length < 3) { showSetMsg('❌ Minimal 3 karakter', 'err'); return; }
+  if (!/^[a-z0-9_]+$/.test(val)) { showSetMsg('❌ Huruf kecil, angka, underscore aja', 'err'); return; }
+  if (val === currentUser) { showSetMsg('Nama sama aja 😅', 'err'); return; }
+  if (users[val]) { showSetMsg('❌ Nama sudah dipakai', 'err'); return; }
+  const oldPass = users[currentUser];
+  users[val] = oldPass;
+  delete users[currentUser];
+  localStorage.setItem('qonit-users', JSON.stringify(users));
+  currentUser = val;
+  localStorage.setItem('qonit-current-user', val);
+  updateUsernameUI();
+  refreshSettings();
+  showSetMsg('✅ Nama berhasil diganti!', 'ok');
+}
+function showSetMsg(msg, type) {
+  const el = document.getElementById('setMsg');
+  el.textContent = msg;
+  el.style.background = type === 'ok' ? '#dcfce7' : '#fee2e2';
+  el.style.color = type === 'ok' ? '#166534' : '#991b1b';
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+// ============ ELEMENTS ============
+const API_URL = "https://apiii-xrina.my.id/ai/blackbox-ai";
+const API_GURU = "https://apiii-xrina.my.id/ai/guru";
+const chatContainer = document.getElementById('chatContainer');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const guruContainer = document.getElementById('guruContainer');
+const guruInput = document.getElementById('guruInput');
+const guruSendBtn = document.getElementById('guruSendBtn');
+
+function scrollToBottom() { chatContainer.scrollTop = chatContainer.scrollHeight; }
+function scrollGuruBottom() { guruContainer.scrollTop = guruContainer.scrollHeight; }
+function autoResize(el) { el.style.height='auto'; const h=Math.min(el.scrollHeight,120); el.style.height=h+'px'; }
+
+function getAvatar(role) {
+  if (role.includes('guru-user')) return '🎒';
+  if (role.includes('guru')) return '🎓';
+  if (role.includes('user')) return '🧑';
+  return '💻';
+}
+function appendBubble(container, text, role) {
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + role;
+  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = getAvatar(role);
+  const bub = document.createElement('div'); bub.className = 'bubble'; bub.textContent = text;
+  row.appendChild(av); row.appendChild(bub);
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+  return row;
+}
+
+function saveCoding() { localStorage.setItem('qonit-history', JSON.stringify(codingHistory.slice(-200))); }
+function saveGuru() { localStorage.setItem('qonit-guru-history', JSON.stringify(guruHistory.slice(-200))); }
+
+function renderCodingChat() {
+  chatContainer.innerHTML = '';
+  if (codingHistory.length === 0) appendBubble(chatContainer, 'Halo! Aku AI Coding 💻. Ketik pertanyaan coding atau apa aja, nanti kubantu ya! 🚀', 'ai');
+  else codingHistory.forEach(m => appendBubble(chatContainer, m.text, m.role === 'user' ? 'user' : 'ai'));
+  scrollToBottom();
+}
+function renderGuruChat() {
+  guruContainer.innerHTML = '';
+  if (guruHistory.length === 0) appendBubble(guruContainer, 'Halo! Aku AI Guru 🎓. Mau belajar apa hari ini? Tanya PR, rumus, atau penjelasan konsep — nanti kujelasin seru! 🌟', 'guru-ai');
+  else guruHistory.forEach(m => appendBubble(guruContainer, m.text, m.role === 'user' ? 'guru-user' : 'guru-ai'));
+  scrollGuruBottom();
+}
+renderCodingChat();
+renderGuruChat();
+
+function updateUsernameUI() {
+  document.getElementById('lobbyUser').textContent = currentUser || 'guest';
+  document.getElementById('topbarUser').textContent = currentUser || 'guest';
+  document.getElementById('sidebarUser').textContent = '@' + (currentUser || 'guest');
+}
+updateUsernameUI();
+
+// ============ CHAT AI CODING ============
+function handleSubmit(e) { e.preventDefault(); sendMessage(); }
+async function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = ''; autoResize(chatInput); scrollToBottom();
+  appendBubble(chatContainer, text, 'user');
+  codingHistory.push({ role: 'user', text, time: Date.now() }); saveCoding();
+  const loadingRow = appendBubble(chatContainer, 'AI Coding sedang berpikir...', 'ai');
+  loadingRow.classList.add('loading');
+  sendBtn.disabled = true;
+  const targetUrl = `${API_URL}?text=${encodeURIComponent(text)}`;
+  const urls = [targetUrl, `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`];
+  let ok = false, lastErr = '';
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      const reply = json?.data?.response || json?.response || 'Hmm, tidak ada respons 🤔';
+      loadingRow.classList.remove('loading');
+      loadingRow.querySelector('.bubble').textContent = reply;
+      codingHistory.push({ role: 'ai', text: reply, time: Date.now() }); saveCoding();
+      scrollToBottom(); ok = true; break;
+    } catch(e) { lastErr = e.message; }
+  }
+  if (!ok) {
+    loadingRow.classList.remove('loading');
+    const bub = loadingRow.querySelector('.bubble');
+    bub.textContent = `❌ Error: ${lastErr}`; bub.style.color = '#dc2626';
+  }
+  sendBtn.disabled = false; chatInput.focus();
+}
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+chatInput.addEventListener('input', () => { autoResize(chatInput); scrollToBottom(); });
+
+// ============ CHAT AI GURU ============
+function handleGuruSubmit(e) { e.preventDefault(); sendGuruMessage(); }
+async function sendGuruMessage() {
+  const text = guruInput.value.trim();
+  if (!text) return;
+  guruInput.value = ''; autoResize(guruInput); scrollGuruBottom();
+  appendBubble(guruContainer, text, 'guru-user');
+  guruHistory.push({ role: 'user', text, time: Date.now() }); saveGuru();
+  const loadingRow = appendBubble(guruContainer, 'Guru sedang menyiapkan penjelasan...', 'guru-ai');
+  loadingRow.classList.add('loading');
+  guruSendBtn.disabled = true;
+  const targetUrl = `${API_GURU}?text=${encodeURIComponent(text)}`;
+  const urls = [targetUrl, `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`];
+  let ok = false, lastErr = '';
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      const reply = json?.data?.response || json?.response || 'Hmm, tidak ada respons 🤔';
+      loadingRow.classList.remove('loading');
+      loadingRow.querySelector('.bubble').textContent = reply;
+      guruHistory.push({ role: 'ai', text: reply, time: Date.now() }); saveGuru();
+      scrollGuruBottom(); ok = true; break;
+    } catch(e) { lastErr = e.message; }
+  }
+  if (!ok) {
+    loadingRow.classList.remove('loading');
+    const bub = loadingRow.querySelector('.bubble');
+    bub.textContent = `❌ Error: ${lastErr}`; bub.style.color = '#dc2626';
+  }
+  guruSendBtn.disabled = false; guruInput.focus();
+}
+guruInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendGuruMessage(); } });
+guruInput.addEventListener('input', () => { autoResize(guruInput); scrollGuruBottom(); });
+
+// ============ RIWAYAT ============
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const combined = [
+    ...codingHistory.map(h => ({...h, src: 'coding'})),
+    ...guruHistory.map(h => ({...h, src: 'guru'}))
+  ].sort((a,b) => a.time - b.time);
+  if (!combined.length) { list.innerHTML = '<div class="empty-state">Belum ada riwayat chat 📭</div>'; return; }
+  list.innerHTML = combined.slice().reverse().map(h => `
+    <div class="card">
+      <h3>${h.role === 'user' ? '🧑 Kamu' : (h.src === 'guru' ? '🎓 AI Guru' : '💻 AI Coding')}</h3>
+      <p style="color:var(--text-muted);font-size:.78rem;margin-bottom:8px">${new Date(h.time).toLocaleString('id-ID')}</p>
+      <p>${escapeHtml(h.text)}</p>
+    </div>
+  `).join('');
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+function clearHistory() {
+  if (!confirm('Yakin hapus semua riwayat?')) return;
+  codingHistory = []; guruHistory = [];
+  saveCoding(); saveGuru();
+  renderCodingChat(); renderGuruChat(); renderHistory();
+  alert('Riwayat dihapus! 🗑️');
+}
+function exportChats() {
+  const combined = [
+    ...codingHistory.map(h => ({...h, src: 'AI Coding'})),
+    ...guruHistory.map(h => ({...h, src: 'AI Guru'}))
+  ].sort((a,b) => a.time - b.time);
+  if (!combined.length) return alert('Belum ada chat buat di-export');
+  let out = `=== RIWAYAT CHAT QONIT AI ===\nUser: ${currentUser || 'guest'}\nExport: ${new Date().toLocaleString('id-ID')}\n\n`;
+  combined.forEach(h => {
+    const who = h.role === 'user' ? `🧑 ${currentUser || 'user'}` : `🤖 ${h.src}`;
+    out += `[${new Date(h.time).toLocaleString('id-ID')}] ${who}:\n${h.text}\n\n---\n\n`;
+  });
+  const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `qonit-chat-${Date.now()}.txt`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ============ BOOT ============
+console.log('✅ Qonit AI siap! User =', currentUser || 'guest');
+</script>
+</body>
+</html>
